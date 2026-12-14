@@ -307,8 +307,15 @@ async function draw() {
   if (firstDraw) { map.fitBounds(trackGroup.getBounds(), { padding: [30, 30] }); firstDraw = false; }
 
   const total = days.reduce((s, d) => s + d.km, 0);
+  // Calendar days from the first track to the last track, counting days without a track (first day = day 1).
+  const firstStart = days.reduce((m, d) => d.start && (!m || d.start < m) ? d.start : m, null);
+  const lastEnd = days.reduce((m, d) => { const t = d.end || d.start; return t && (!m || t > m) ? t : m; }, null);
+  const midnightUTC = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const daysSinceStart = firstStart && lastEnd
+    ? Math.floor((midnightUTC(lastEnd) - midnightUTC(firstStart)) / 86400000) + 1
+    : days.length;
   const notFitted = mode === "roads" ? days.filter(d => !d.allSnapped).length : 0;
-  totalsEl.innerHTML = `<strong>${days.length}</strong> ${days.length === 1 ? "day" : "days"} on the road, <strong>${fmtKm(total)}</strong> km` +
+  totalsEl.innerHTML = `<strong>${daysSinceStart}</strong> ${daysSinceStart === 1 ? "day" : "days"} on the road, <strong>${fmtKm(total)}</strong> km` +
     (notFitted ? `<br>${notFitted === 1 ? "1 day is" : notFitted + " days are"} not fitted to roads yet` : "") +
     (skipped ? `<br>${skipped} file${skipped > 1 ? "s" : ""} could not be read` : "");
 
