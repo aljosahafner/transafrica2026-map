@@ -193,10 +193,13 @@ async function listFiles(path) {
   return res.json();
 }
 
+// GitHub leaves "#" unescaped in download_url, and browsers drop everything after it.
+const rawUrl = item => item.download_url.replaceAll("#", "%23");
+
 async function fetchText(item) {
   // Try the copy on this site first, then the raw file (fresh uploads can take a minute to appear here).
   const local = item.path.split("/").map(encodeURIComponent).join("/");
-  for (const url of [local, item.download_url]) {
+  for (const url of [local, rawUrl(item)]) {
     try { const r = await fetch(url, { cache: "no-cache" }); if (r.ok) return await r.text(); } catch (e) {}
   }
   throw new Error("could not download");
@@ -227,7 +230,7 @@ function loadSnapped(it, snap) {
   if (!snapCache.has(it.name)) {
     snapCache.set(it.name, (async () => {
       const local = snap.path.split("/").map(encodeURIComponent).join("/");
-      for (const url of [local, snap.download_url]) {   // this site's copy can lag behind a fresh upload
+      for (const url of [local, rawUrl(snap)]) {   // this site's copy can lag behind a fresh upload
         try {
           const r = await fetch(url, { cache: "no-cache" });
           if (!r.ok) continue;
